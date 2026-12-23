@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+tests
+docs
+uploads
+.env
+.env.*
+.git
+.gitignore
+*.md
+.vscode
+.DS_Store
+npm-debug.log
