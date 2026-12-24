@@ -219,7 +219,7 @@ const navLinks = [
         <div class="relative">
           <div class="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-6 dark:border-emerald-900 dark:bg-emerald-900/20">
             <img
-              src="../assets/img/kuis-screen.png"
+              src="../assets/img/home-screen.png"
               alt="Ilustrasi kalkulator"
               class="w-full rounded-2xl object-cover"
             />
