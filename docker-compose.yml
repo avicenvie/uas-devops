@@ -1,0 +1,61 @@
+# shortcut: no volumes yet, DB data and /app/uploads are lost when containers are recreated (add named volumes when persistence is needed)
+services:
+  db:
+    build: ./carbonquest-db
+    container_name: carbonquest-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-carbonquest}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_DB: ${DB_NAME:-carbonquest_db}
+    networks:
+      - carbonquest-net
+    # pg_isready healthcheck is inherited from carbonquest-db/Dockerfile
+
+  api:
+    build: ./carbonquest-api
+    container_name: carbonquest-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${DB_USER:-carbonquest}:${DB_PASSWORD:-secret}@db:5432/${DB_NAME:-carbonquest_db}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - carbonquest-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:4000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  web:
+    build:
+      context: ./carbonquest-web
+      args:
+        # baked into the Vite bundle at build time, change when serving from another host
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+    container_name: carbonquest-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - carbonquest-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  carbonquest-net:
+    driver: bridge
